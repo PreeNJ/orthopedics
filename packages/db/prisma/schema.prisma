@@ -14,17 +14,6 @@ enum CardState {
   RELEARNING
 }
 
-enum Subspecialty {
-  TRAUMA
-  SPINE
-  HAND
-  PEDIATRICS
-  SPORTS
-  ARTHROPLASTY
-  ONCOLOGY
-  FOOT_ANKLE
-}
-
 model User {
   id             String      @id @default(cuid())
   email          String      @unique
@@ -38,26 +27,28 @@ model User {
 }
 
 model Flashcard {
-  id                String       @id @default(cuid())
-  userId            String
-  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  front             String
-  back              String
-  imageUrl          String?      @map("image_url")
-  sourceCitation    String?      @map("source_citation")
-  subspecialty      Subspecialty
-  tags              String[]
-  imageOcclusions   Json?        @map("image_occlusions")
-  currentState      CardState    @default(NEW)
-  currentStability  Float        @default(0.4)
-  currentDifficulty Float        @default(5.0)
-  dueAt             DateTime?
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
-  reviewLogs        ReviewLog[]
+  id             String      @id @default(cuid())
+  question       String
+  answer         String
+  subspecialty   String      // e.g., "Trauma", "Spine", "Pediatrics"
+  imageUrl       String?     // For X-rays/Anatomy
+
+  // FSRS Algorithm Fields (Essential for high-quality SRS)
+  stability      Float       @default(0)
+  difficulty     Float       @default(0)
+  elapsedDays    Int         @default(0)
+  scheduledDays  Int         @default(0)
+  reps           Int         @default(0)
+  state          Int         @default(0) // 0=New, 1=Learning, 2=Review, 3=Relearning
+  lastReview     DateTime?
+  nextReview     DateTime?
+
+  userId         String
+  user           User        @relation(fields: [userId], references: [id])
+  reviewLogs     ReviewLog[]
 
   @@index([userId, subspecialty])
-  @@index([userId, dueAt])
+  @@index([userId, nextReview])
 }
 
 model ReviewLog {
