@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CardState {
+  NEW
+  LEARNING
+  REVIEW
+  RELEARNING
+}
+
+enum Subspecialty {
+  TRAUMA
+  SPINE
+  HAND
+  PEDIATRICS
+  SPORTS
+  ARTHROPLASTY
+  ONCOLOGY
+  FOOT_ANKLE
+}
+
+model User {
+  id             String      @id @default(cuid())
+  email          String      @unique
+  fullName       String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  flashcards     Flashcard[]
+  reviewLogs     ReviewLog[]
+
+  @@index([email])
+}
+
+model Flashcard {
+  id                String       @id @default(cuid())
+  userId            String
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  front             String
+  back              String
+  imageUrl          String?      @map("image_url")
+  sourceCitation    String?      @map("source_citation")
+  subspecialty      Subspecialty
+  tags              String[]
+  imageOcclusions   Json?        @map("image_occlusions")
+  currentState      CardState    @default(NEW)
+  currentStability  Float        @default(0.4)
+  currentDifficulty Float        @default(5.0)
+  dueAt             DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  reviewLogs        ReviewLog[]
+
+  @@index([userId, subspecialty])
+  @@index([userId, dueAt])
+}
+
+model ReviewLog {
+  id             String    @id @default(cuid())
+  userId         String
+  flashcardId    String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flashcard      Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  rating         Int
+  state          CardState
+  stability      Float
+  difficulty     Float
+  elapsedDays    Int       @map("elapsed_days")
+  scheduledDays  Int       @map("scheduled_days")
+  reviewedAt     DateTime  @default(now())
+
+  @@index([userId, reviewedAt])
+  @@index([flashcardId, reviewedAt])
+}
